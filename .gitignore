@@ -1,4 +1,4 @@
 __pycache__/
 *.pyc
-*.xlsx
 *.hprof
+dashboard_fut.html
