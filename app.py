@@ -133,11 +133,11 @@ def load_data():
 
 def compute_stats(data):
     datas = sorted(set(r["data"] for r in data))
-    total_partidas = len(datas)
 
     jogadores = defaultdict(lambda: {
         "gols": 0, "contra": 0, "jogos": 0, "vitorias": 0, "derrotas": 0,
-        "empates": 0, "pontos": 0
+        "empates": 0, "pontos": 0, "golsPro": 0, "golsSofridos": 0,
+        "historico": [],
     })
 
     for r in data:
@@ -146,16 +146,22 @@ def compute_stats(data):
         j["contra"] += r["contra"]
         j["jogos"] += 1
         j["pontos"] += r["pontos"]
+        j["golsPro"] += r["golsPro"]
+        j["golsSofridos"] += r["golsSofridos"]
         status = r["status"].lower()
         if "vitoria" in status or "vitória" in status:
             j["vitorias"] += 1
+            j["historico"].append("V")
         elif "derrota" in status:
             j["derrotas"] += 1
+            j["historico"].append("D")
         else:
             j["empates"] += 1
+            j["historico"].append("E")
 
     jogadores_list = []
     for nome, s in jogadores.items():
+        saldo = s["golsPro"] - s["golsSofridos"]
         jogadores_list.append({
             "nome": nome,
             "gols": s["gols"],
@@ -165,11 +171,18 @@ def compute_stats(data):
             "derrotas": s["derrotas"],
             "empates": s["empates"],
             "pontos": s["pontos"],
+            "golsPro": s["golsPro"],
+            "golsSofridos": s["golsSofridos"],
+            "saldo": saldo,
             "aproveitamento": round(s["vitorias"] / s["jogos"] * 100, 1) if s["jogos"] else 0,
             "mediagols": round(s["gols"] / s["jogos"], 2) if s["jogos"] else 0,
+            "ultimos5": s["historico"][-5:],
         })
 
     jogadores_list.sort(key=lambda x: (-x["pontos"], -x["gols"]))
+
+    # Total de partidas = máximo de jogos de qualquer jogador
+    total_partidas = max((j["jogos"] for j in jogadores_list), default=0)
 
     partidas = []
     for dt in datas:
@@ -230,65 +243,87 @@ st.divider()
 
 # === Abas ===
 tab_ranking, tab_stats, tab_partidas, tab_grupo, tab_times = st.tabs([
-    "📊 Rankings & Artilharia",
+    "📊 Tabela",
     "📈 Estatísticas Individuais",
     "📅 Partidas",
     "🤝 Grupo de Jogadores",
     "⚖️ Montar Times",
 ])
 
+
+def aprov_color(pct):
+    """Retorna cor CSS em gradiente: verde (>=55), amarelo (40-55), vermelho (<40)."""
+    if pct >= 55:
+        # verde puro a 100%, um pouco menos intenso a 55%
+        intensity = 0.6 + 0.4 * ((pct - 55) / 45)  # 0.6..1.0
+        return f"rgba(0,230,118,{intensity:.2f})"
+    elif pct >= 40:
+        # amarelo
+        intensity = 0.5 + 0.5 * ((pct - 40) / 15)  # 0.5..1.0
+        return f"rgba(255,193,7,{intensity:.2f})"
+    else:
+        # vermelho — mais forte perto de 0
+        intensity = 0.4 + 0.6 * ((40 - pct) / 40)  # 0.4..1.0
+        return f"rgba(255,82,82,{intensity:.2f})"
+
+
+def render_dots(ultimos5):
+    """Gera HTML de bolinhas coloridas para os últimos jogos."""
+    colors = {"V": "#00e676", "D": "#ff5252", "E": "#9e9e9e"}
+    dots = ""
+    for r in ultimos5:
+        c = colors.get(r, "#9e9e9e")
+        dots += f'<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:{c};margin:0 2px"></span>'
+    return dots
+
+
 # =============================================
-# TAB 1: Rankings & Artilharia
+# TAB 1: Tabela (Ranking)
 # =============================================
 with tab_ranking:
-    col_rank, col_chart = st.columns(2)
+    st.subheader("🏆 TABELA")
 
-    with col_rank:
-        st.subheader("🏆 Ranking de Pontos")
-        df_rank = pd.DataFrame(stats["jogadores"])
-        df_rank.index = range(1, len(df_rank) + 1)
-        df_rank.index.name = "#"
-        df_display = df_rank[["nome", "pontos", "jogos", "vitorias", "derrotas", "empates", "gols", "contra", "aproveitamento"]].copy()
-        df_display.columns = ["Jogador", "Pts", "J", "V", "D", "E", "Gols", "GC", "Aprov. %"]
-        st.dataframe(
-            df_display,
-            use_container_width=True,
-            height=500,
-            column_config={
-                "Aprov. %": st.column_config.ProgressColumn(
-                    "Aprov. %",
-                    min_value=0,
-                    max_value=100,
-                    format="%.1f%%",
-                ),
-            },
-        )
+    # Construir tabela HTML completa
+    header = """<table style="width:100%;border-collapse:collapse;font-size:0.9rem">
+    <thead><tr style="border-bottom:2px solid #263238">
+        <th style="text-align:left;padding:10px 8px;color:#90a4ae;font-size:0.75rem;text-transform:uppercase">CLASSIFICAÇÃO</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">P</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">J</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">V</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">E</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">D</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">GP</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">GC</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">SG</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">%</th>
+        <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">ÚLT. JOGOS</th>
+    </tr></thead><tbody>\n"""
 
-    with col_chart:
-        st.subheader("⚽ Artilharia")
-        artilheiros = sorted(
-            [j for j in stats["jogadores"] if j["gols"] > 0],
-            key=lambda x: -x["gols"]
-        )[:20]
-        fig_art = go.Figure(go.Bar(
-            x=[j["nome"] for j in artilheiros],
-            y=[j["gols"] for j in artilheiros],
-            marker_color="rgba(0,230,118,0.7)",
-            marker_line_color="rgba(0,230,118,1)",
-            marker_line_width=1,
-            text=[j["gols"] for j in artilheiros],
-            textposition="auto",
-        ))
-        fig_art.update_layout(
-            paper_bgcolor="rgba(0,0,0,0)",
-            plot_bgcolor="rgba(0,0,0,0)",
-            font_color="#90a4ae",
-            xaxis=dict(tickangle=45),
-            yaxis=dict(gridcolor="rgba(255,255,255,0.05)"),
-            margin=dict(l=20, r=20, t=20, b=80),
-            height=480,
-        )
-        st.plotly_chart(fig_art, use_container_width=True)
+    rows_html = ""
+    for i, j in enumerate(stats["jogadores"], 1):
+        pct = j["aproveitamento"]
+        cor_aprov = aprov_color(pct)
+        dots = render_dots(j["ultimos5"])
+        sg = j["saldo"]
+        sg_color = "#00e676" if sg > 0 else ("#ff5252" if sg < 0 else "#e0e0e0")
+        sg_text = f"+{sg}" if sg > 0 else str(sg)
+
+        rows_html += f"""<tr style="border-bottom:1px solid #263238">
+            <td style="padding:10px 8px"><span style="color:#00e676;font-weight:700;font-size:1.1rem;margin-right:10px">{i}</span> {j['nome']}</td>
+            <td style="text-align:center;padding:10px 4px;font-weight:700">{j['pontos']}</td>
+            <td style="text-align:center;padding:10px 4px">{j['jogos']}</td>
+            <td style="text-align:center;padding:10px 4px;color:#00e676">{j['vitorias']}</td>
+            <td style="text-align:center;padding:10px 4px;color:#ffc107">{j['empates']}</td>
+            <td style="text-align:center;padding:10px 4px;color:#ff5252">{j['derrotas']}</td>
+            <td style="text-align:center;padding:10px 4px">{j['golsPro']}</td>
+            <td style="text-align:center;padding:10px 4px">{j['golsSofridos']}</td>
+            <td style="text-align:center;padding:10px 4px;color:{sg_color}">{sg_text}</td>
+            <td style="text-align:center;padding:10px 4px"><span style="background:{cor_aprov};padding:3px 10px;border-radius:10px;font-weight:600;font-size:0.85rem">{pct}%</span></td>
+            <td style="text-align:center;padding:10px 4px">{dots}</td>
+        </tr>\n"""
+
+    table_html = header + rows_html + "</tbody></table>"
+    st.markdown(table_html, unsafe_allow_html=True)
 
     # V/D/E Pie + Artilheiros Visual
     st.divider()
@@ -318,7 +353,7 @@ with tab_ranking:
         st.plotly_chart(fig_vde, use_container_width=True)
 
     with col_bars:
-        st.subheader("🏅 Artilheiros - Visual")
+        st.subheader("🏅 Artilheiros")
         all_artilheiros = sorted(
             [j for j in stats["jogadores"] if j["gols"] > 0],
             key=lambda x: -x["gols"]
@@ -635,29 +670,57 @@ with tab_times:
         pos1 = POSICOES.get(j["nome"], ("Linha", "Linha"))[0]
         pos_groups[pos1].append(j["nome"])
 
-    all_player_names = sorted(set(r["jogador"] for r in raw_data))
-
-    # Seletor por posição
-    st.markdown("**Selecione os jogadores por posição:**")
     pos_order = ["Goleiro", "Zagueiro", "Lateral", "Meia", "Atacante"]
     pos_icons = {"Goleiro": "🧤", "Zagueiro": "🛡️", "Lateral": "⏪", "Meia": "🎯", "Atacante": "⚽"}
     pos_ideal = {"Zagueiro": 1, "Lateral": 2, "Meia": 2, "Atacante": 1}
 
-    selected_for_teams = []
+    # Inicializar estado de seleção
+    if "tb_selected" not in st.session_state:
+        st.session_state.tb_selected = set()
+        for pos in pos_order:
+            for name in pos_groups.get(pos, []):
+                st.session_state.tb_selected.add(name)
+
+    # Botões Selecionar/Desmarcar Todos
+    btn_cols = st.columns([1, 1, 6])
+    with btn_cols[0]:
+        if st.button("✅ Selecionar Todos"):
+            st.session_state.tb_selected = set()
+            for pos in pos_order:
+                for name in pos_groups.get(pos, []):
+                    st.session_state.tb_selected.add(name)
+                    st.session_state[f"tb_cb_{name}"] = True
+            st.rerun()
+    with btn_cols[1]:
+        if st.button("❌ Desmarcar Todos"):
+            st.session_state.tb_selected = set()
+            for pos in pos_order:
+                for name in pos_groups.get(pos, []):
+                    st.session_state[f"tb_cb_{name}"] = False
+            st.rerun()
+
+    # Blocos de jogadores por posição (checkbox visual)
+    st.markdown("**Selecione os jogadores:**")
     for pos in pos_order:
         players_in_pos = sorted(pos_groups.get(pos, []))
         if not players_in_pos:
             continue
         ideal_text = f" (ideal: {pos_ideal[pos]} por time)" if pos in pos_ideal else ""
-        chosen = st.multiselect(
-            f"{pos_icons.get(pos, '')} {pos}{ideal_text}",
-            players_in_pos,
-            default=players_in_pos,
-            key=f"tb_{pos}",
-        )
-        selected_for_teams.extend(chosen)
+        st.markdown(f"**{pos_icons.get(pos, '')} {pos}** {ideal_text}")
 
-    st.markdown(f"**Selecionados: {len(selected_for_teams)} / 14**")
+        cols = st.columns(min(len(players_in_pos), 6))
+        for idx, name in enumerate(players_in_pos):
+            with cols[idx % min(len(players_in_pos), 6)]:
+                checked = name in st.session_state.tb_selected
+                if st.checkbox(name, value=checked, key=f"tb_cb_{name}"):
+                    st.session_state.tb_selected.add(name)
+                else:
+                    st.session_state.tb_selected.discard(name)
+
+    selected_for_teams = [n for pos in pos_order for n in sorted(pos_groups.get(pos, [])) if n in st.session_state.tb_selected]
+    count = len(selected_for_teams)
+    count_color = "#00e676" if count == 14 else "#ff5252"
+    st.markdown(f'**Selecionados: <span style="color:{count_color};font-size:1.2rem">{count}</span> / 14**', unsafe_allow_html=True)
 
     if st.button("⚽ Montar Times", type="primary"):
         if len(selected_for_teams) < 2:
