@@ -86,6 +86,77 @@ st.markdown("""
     }
     .kpi-box .val { font-size: 1.5rem; font-weight: 700; color: #00e676; }
     .kpi-box .lbl { color: #90a4ae; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+    /* Wrapper para tabela scrollável no mobile */
+    .table-scroll-wrapper {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        width: 100%;
+    }
+    .table-scroll-wrapper table {
+        min-width: 700px;
+    }
+
+    /* Match card layout responsivo */
+    .match-grid {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        gap: 16px;
+        align-items: center;
+    }
+
+    /* ====== MOBILE ====== */
+    @media (max-width: 768px) {
+        .main .block-container { padding: 0.5rem 0.5rem; }
+        h1.titulo-dashboard { font-size: 1.4rem; }
+        .subtitulo { font-size: 0.8rem; margin-bottom: 0.8rem; }
+
+        /* Tabs — texto menor */
+        button[data-baseweb="tab"] { font-size: 0.7rem !important; padding: 6px 8px !important; }
+
+        /* KPIs — empilhar em grid 2x3 */
+        [data-testid="stHorizontalBlock"] {
+            flex-wrap: wrap !important;
+        }
+        [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {
+            min-width: 45% !important;
+            flex: 0 0 45% !important;
+        }
+
+        /* Tabela ranking — fonte menor */
+        .table-scroll-wrapper table { font-size: 0.75rem; min-width: 600px; }
+        .table-scroll-wrapper th, .table-scroll-wrapper td { padding: 6px 3px !important; }
+        .table-scroll-wrapper .aprov-badge { padding: 2px 6px !important; font-size: 0.7rem !important; }
+        .table-scroll-wrapper .rank-num { font-size: 0.9rem !important; margin-right: 6px !important; }
+
+        /* Match cards — empilhar verticalmente */
+        .match-grid {
+            grid-template-columns: 1fr !important;
+            gap: 8px !important;
+            text-align: center !important;
+        }
+        .match-grid > div:last-child { text-align: center !important; }
+        .match-score { font-size: 1.4rem; }
+        .match-card { padding: 12px; }
+        .team-name { font-size: 0.9rem; }
+        .scorer { font-size: 0.75rem; }
+
+        /* Team cards — full width */
+        .team-card { padding: 12px; }
+        .player-row { font-size: 0.8rem; }
+
+        /* KPI boxes */
+        .kpi-box { padding: 10px; }
+        .kpi-box .val { font-size: 1.2rem; }
+        .kpi-box .lbl { font-size: 0.65rem; }
+
+        /* Grupo partidas juntos */
+        .grupo-partida-row {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+            gap: 4px !important;
+        }
+    }
 </style>
 """, unsafe_allow_html=True)
 
@@ -245,10 +316,10 @@ st.divider()
 # === Abas ===
 tab_ranking, tab_stats, tab_partidas, tab_grupo, tab_times = st.tabs([
     "📊 Tabela",
-    "📈 Estatísticas Individuais",
+    "📈 Estatísticas",
     "📅 Partidas",
-    "🤝 Grupo de Jogadores",
-    "⚖️ Montar Times",
+    "🤝 Grupo",
+    "⚖️ Times",
 ])
 
 
@@ -284,8 +355,8 @@ def render_dots(ultimos5):
 with tab_ranking:
     st.subheader("🏆 TABELA")
 
-    # Construir tabela HTML completa
-    header = """<table style="width:100%;border-collapse:collapse;font-size:0.9rem">
+    # Construir tabela HTML completa (scrollável no mobile)
+    header = """<div class="table-scroll-wrapper"><table style="width:100%;border-collapse:collapse;font-size:0.9rem">
     <thead><tr style="border-bottom:2px solid #263238">
         <th style="text-align:left;padding:10px 8px;color:#90a4ae;font-size:0.75rem;text-transform:uppercase">CLASSIFICAÇÃO</th>
         <th style="text-align:center;padding:10px 4px;color:#90a4ae;font-size:0.75rem">P</th>
@@ -310,7 +381,7 @@ with tab_ranking:
         sg_text = f"+{sg}" if sg > 0 else str(sg)
 
         rows_html += f"""<tr style="border-bottom:1px solid #263238">
-            <td style="padding:10px 8px"><span style="color:#00e676;font-weight:700;font-size:1.1rem;margin-right:10px">{i}</span> {j['nome']}</td>
+            <td style="padding:10px 8px;white-space:nowrap"><span class="rank-num" style="color:#00e676;font-weight:700;font-size:1.1rem;margin-right:10px">{i}</span> {j['nome']}</td>
             <td style="text-align:center;padding:10px 4px;font-weight:700">{j['pontos']}</td>
             <td style="text-align:center;padding:10px 4px">{j['jogos']}</td>
             <td style="text-align:center;padding:10px 4px;color:#00e676">{j['vitorias']}</td>
@@ -319,11 +390,11 @@ with tab_ranking:
             <td style="text-align:center;padding:10px 4px">{j['golsPro']}</td>
             <td style="text-align:center;padding:10px 4px">{j['golsSofridos']}</td>
             <td style="text-align:center;padding:10px 4px;color:{sg_color}">{sg_text}</td>
-            <td style="text-align:center;padding:10px 4px"><span style="background:{cor_aprov};padding:3px 10px;border-radius:10px;font-weight:600;font-size:0.85rem">{pct}%</span></td>
+            <td style="text-align:center;padding:10px 4px"><span class="aprov-badge" style="background:{cor_aprov};padding:3px 10px;border-radius:10px;font-weight:600;font-size:0.85rem">{pct}%</span></td>
             <td style="text-align:center;padding:10px 4px">{dots}</td>
         </tr>\n"""
 
-    table_html = header + rows_html + "</tbody></table>"
+    table_html = header + rows_html + "</tbody></table></div>"
     st.markdown(table_html, unsafe_allow_html=True)
 
     # V/D/E Pie + Artilheiros Visual
@@ -488,7 +559,7 @@ with tab_partidas:
                 <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
                     <span style="color:#90a4ae; font-size:0.85rem">📅 {p['data']}</span>
                 </div>
-                <div style="display:grid; grid-template-columns:1fr auto 1fr; gap:16px; align-items:center">
+                <div class="match-grid">
                     <div>
                         <div class="team-name">Time {t1_name}</div>
                         <div class="scorer">⚽ {scorers1}</div>
@@ -555,27 +626,28 @@ with tab_grupo:
             saldo = gols_pro_total - gols_sofridos_total
 
             # KPIs do grupo
-            g_cols = st.columns(7)
-            g_cols[0].metric("Jogos Juntos", total_jogos)
-            g_cols[1].metric("Vitórias", vitorias)
-            g_cols[2].metric("Derrotas", derrotas)
-            g_cols[3].metric("Empates", empates)
-            g_cols[4].metric("Aproveitamento", f"{aproveitamento}%")
+            g_cols1 = st.columns(4)
+            g_cols1[0].metric("Jogos Juntos", total_jogos)
+            g_cols1[1].metric("Vitórias", vitorias)
+            g_cols1[2].metric("Derrotas", derrotas)
+            g_cols1[3].metric("Empates", empates)
+            g_cols2 = st.columns(3)
+            g_cols2[0].metric("Aproveitamento", f"{aproveitamento}%")
             gols_grupo = sum(
                 sum(pr["gols"] for pr in m["players"])
                 for m in together
             )
-            g_cols[5].metric("Gols do Grupo", gols_grupo)
+            g_cols2[1].metric("Gols do Grupo", gols_grupo)
             saldo_prefix = "+" if saldo >= 0 else ""
-            g_cols[6].metric("Saldo de Gols", f"{saldo_prefix}{saldo}")
+            g_cols2[2].metric("Saldo de Gols", f"{saldo_prefix}{saldo}")
 
             st.divider()
 
             # Stats por jogador no grupo
             st.markdown("#### Desempenho Individual no Grupo")
-            p_cols = st.columns(min(len(grupo_selecionado), 6))
+            p_cols = st.columns(min(len(grupo_selecionado), 3))
             for idx, nome in enumerate(grupo_selecionado):
-                with p_cols[idx]:
+                with p_cols[idx % min(len(grupo_selecionado), 3)]:
                     gols_j = sum(
                         next((pr["gols"] for pr in m["players"] if pr["jogador"] == nome), 0)
                         for m in together
@@ -642,7 +714,7 @@ with tab_grupo:
                 badge_class = "badge-win" if is_win else ("badge-loss" if is_loss else "badge-draw")
                 gols_info = " • ".join(f"{pr['jogador']}: {pr['gols']}" for pr in m["players"])
                 st.markdown(f"""
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px;
+                <div class="grupo-partida-row" style="display:flex; justify-content:space-between; align-items:center; padding:10px 14px;
                      background:rgba(0,0,0,0.15); border-radius:8px; margin-bottom:6px; font-size:0.85rem;
                      border:1px solid #263238; flex-wrap:wrap; gap:8px">
                     <span>{m['data']}</span>
@@ -709,9 +781,10 @@ with tab_times:
         ideal_text = f" (ideal: {pos_ideal[pos]} por time)" if pos in pos_ideal else ""
         st.markdown(f"**{pos_icons.get(pos, '')} {pos}** {ideal_text}")
 
-        cols = st.columns(min(len(players_in_pos), 6))
+        max_cols = 3  # funciona melhor em mobile
+        cols = st.columns(min(len(players_in_pos), max_cols))
         for idx, name in enumerate(players_in_pos):
-            with cols[idx % min(len(players_in_pos), 6)]:
+            with cols[idx % min(len(players_in_pos), max_cols)]:
                 checked = name in st.session_state.tb_selected
                 if st.checkbox(name, value=checked, key=f"tb_cb_{name}"):
                     st.session_state.tb_selected.add(name)
