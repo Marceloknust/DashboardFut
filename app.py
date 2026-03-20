@@ -109,7 +109,8 @@ EXCEL_PATH = Path(__file__).parent / "dados_fut_copia.xlsx"
 
 # === Carregamento de dados ===
 @st.cache_data
-def load_data():
+def load_data(_mtime=None):
+    """_mtime é usado apenas para invalidar o cache quando o arquivo muda."""
     wb = openpyxl.load_workbook(str(EXCEL_PATH), data_only=True)
     ws = wb["Planilha1"]
     rows = []
@@ -218,7 +219,7 @@ def player_rating(j):
 
 
 # === Carregar dados ===
-raw_data = load_data()
+raw_data = load_data(_mtime=EXCEL_PATH.stat().st_mtime)
 stats = compute_stats(raw_data)
 
 # === Título ===
