@@ -421,8 +421,9 @@ with tab_ranking:
             margin=dict(l=20, r=20, t=20, b=20),
             height=350,
             legend=dict(font_color="#90a4ae"),
+            dragmode=False,
         )
-        st.plotly_chart(fig_vde, use_container_width=True)
+        st.plotly_chart(fig_vde, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
     with col_bars:
         st.subheader("🏅 Artilheiros")
@@ -442,11 +443,13 @@ with tab_ranking:
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font_color="#90a4ae",
-            xaxis=dict(gridcolor="rgba(255,255,255,0.05)"),
+            xaxis=dict(gridcolor="rgba(255,255,255,0.05)", fixedrange=True),
+            yaxis=dict(fixedrange=True),
             margin=dict(l=20, r=20, t=10, b=20),
             height=max(300, len(all_artilheiros) * 30),
+            dragmode=False,
         )
-        st.plotly_chart(fig_hbar, use_container_width=True)
+        st.plotly_chart(fig_hbar, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
 
 # =============================================
@@ -527,13 +530,14 @@ with tab_stats:
             paper_bgcolor="rgba(0,0,0,0)",
             plot_bgcolor="rgba(0,0,0,0)",
             font_color="#90a4ae",
-            xaxis=dict(gridcolor="rgba(255,255,255,0.05)", title="Data"),
-            yaxis=dict(gridcolor="rgba(255,255,255,0.05)", title="Pontos Acumulados"),
+            xaxis=dict(gridcolor="rgba(255,255,255,0.05)", title="Data", fixedrange=True),
+            yaxis=dict(gridcolor="rgba(255,255,255,0.05)", title="Pontos Acumulados", fixedrange=True),
             margin=dict(l=40, r=20, t=40, b=40),
             height=400,
             legend=dict(font_color="#e0e0e0"),
+            dragmode=False,
         )
-        st.plotly_chart(fig_evo, use_container_width=True)
+        st.plotly_chart(fig_evo, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
 
 # =============================================
@@ -699,12 +703,14 @@ with tab_grupo:
                 paper_bgcolor="rgba(0,0,0,0)",
                 plot_bgcolor="rgba(0,0,0,0)",
                 font_color="#90a4ae",
-                yaxis=dict(gridcolor="rgba(255,255,255,0.05)"),
+                xaxis=dict(fixedrange=True),
+                yaxis=dict(gridcolor="rgba(255,255,255,0.05)", fixedrange=True),
                 margin=dict(l=20, r=20, t=20, b=40),
                 height=300,
                 legend=dict(font_color="#e0e0e0"),
+                dragmode=False,
             )
-            st.plotly_chart(fig_grupo, use_container_width=True)
+            st.plotly_chart(fig_grupo, use_container_width=True, config={"scrollZoom": False, "displayModeBar": False})
 
             # Partidas juntos
             st.markdown("#### 📅 Partidas Juntos")
